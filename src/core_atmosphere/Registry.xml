@@ -803,6 +803,16 @@
 			<var name="rniblten"/>
 			<var name="rthratensw"/>
 			<var name="rthratenlw"/>
+			<var name="rthratensw_accum"/>
+			<var name="rthratenlw_accum"/>
+               <var name="rthcuten_accum"/>
+               <var name="rqvcuten_accum"/>
+               <var name="rucuten_accum"/>
+               <var name="rvcuten_accum"/>
+               <var name="rthblten_accum"/>
+               <var name="rqvblten_accum"/>
+               <var name="rublten_accum"/>
+               <var name="rvblten_accum"/>
                <var name="rcnvcfcuten" packages="cu_gf_monan_in"/>
                <var name="rbuoyxcuten" packages="cu_gf_monan_in"/>
                <var name="umcl" packages="cu_gf_monan_in"/>
@@ -1886,6 +1896,10 @@
 
 #ifdef DO_PHYSICS
         <nml_record name="physics" in_defaults="true">
+                    <nml_option name="config_accum_tendencies" type="logical" default_value="false"
+                    units="-"
+                    description="Enable accumulation of physics tendencies"
+                    possible_values=".true. or .false."/>
                 <!-- NAMELIST VARIABLES ADDED FOR INITIALIZATION OF SURFACE CHARACTERISTICS: -->
                 <nml_option name="input_soil_data" type="character" default_value="STAS" in_defaults="false"
                      units="-"
@@ -3044,6 +3058,44 @@
                 <var name="aclwuptc" type="real" dimensions="nCells Time" units="W m^{-2}"
                      description="accumulated clear-sky upward top-of-the-atmosphere longwave radiation flux"/>
 
+                <var name="rthratensw_accum" type="real" dimensions="nVertLevels nCells Time" units="K"
+                     description="accumulated uncoupled potential temperature contribution from shortwave radiation since forecast start"/>
+
+                <var name="rthratenlw_accum" type="real" dimensions="nVertLevels nCells Time" units="K"
+                     description="accumulated uncoupled potential temperature contribution from longwave radiation since forecast start"/>
+
+               <var name="rthcuten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="K"
+                    description="accumulated potential temperature contribution from cumulus convection"/>
+
+               <var name="rqvcuten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="kg kg^{-1}"
+                    description="accumulated water vapor mixing ratio contribution from cumulus convection"/>
+
+               <var name="rucuten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="m s^{-1}"
+                    description="accumulated zonal wind contribution from cumulus convection"/>
+
+               <var name="rvcuten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="m s^{-1}"
+                    description="accumulated meridional wind contribution from cumulus convection"/>
+
+               <var name="rthblten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="K"
+                    description="accumulated potential temperature contribution from PBL processes"/>
+
+               <var name="rqvblten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="kg kg^{-1}"
+                    description="accumulated water vapor mixing ratio contribution from PBL processes"/>
+
+               <var name="rublten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="m s^{-1}"
+                    description="accumulated zonal wind contribution from PBL including active orographic gravity wave drag"/>
+
+               <var name="rvblten_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="m s^{-1}"
+                    description="accumulated meridional wind contribution from PBL including active orographic gravity wave drag"/>
+
                 <var name="olrtoa" type="real" dimensions="nCells Time" units="W m^{-2}"
                      description="all-sky top-of-atmosphere outgoing longwave radiation flux"/>
 
@@ -3356,6 +3408,7 @@
 
                 <var name="rthratenlw" type="real" dimensions="nVertLevels nCells Time" units="K s^{-1}"
                      description="tendency of potential temperature due to long wave radiation"/>
+
 #endif
         </var_struct>
 

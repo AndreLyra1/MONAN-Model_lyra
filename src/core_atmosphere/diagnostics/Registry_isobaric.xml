@@ -28,6 +28,7 @@
 
         <var name="zgeo_isobaric" type="real" dimensions="t_iso_levels nCells Time" units="m"
              description="Geopotential height interpolated to isobaric surfaces defined in t_iso_levels"/>     
+
         <var name="t_isobaric" type="real" dimensions="nIsoLevelsT nCells Time" units="K"
              description="Temperature interpolated to isobaric surfaces defined in t_iso_levels"/>
 
@@ -141,5 +142,11 @@
 
         <var name="qi_isobaric" type="real" dimensions="t_iso_levels nCells Time"  units="kg kg^{-1}"
              description="Ice mixing ratio interpolated to isobaric surfaces defined in t_iso_levels"/>
+
+        <var name="rthratensw_accum_isobaric" type="real"  dimensions="t_iso_levels nCells Time" units="K"
+             description="Accumulated uncoupled potential temperature contribution from shortwave radiation"/>
+
+        <var name="rthratenlw_accum_isobaric" type="real" dimensions="t_iso_levels nCells Time" units="K"
+             description="Accumulated uncoupled potential temperature contribution from longwave radiation"/>
 
 </var_struct>

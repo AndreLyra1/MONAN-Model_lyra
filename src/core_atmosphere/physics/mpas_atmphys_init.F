@@ -108,6 +108,7 @@
                    config_radt_sw_scheme
 
  integer,pointer:: nCellsSolve,nLags
+
  integer,dimension(:),pointer  :: i_rainc,i_rainnc
  integer,dimension(:),pointer  :: i_acswdnb,i_acswdnbc,i_acswdnt,i_acswdntc, &
                                   i_acswupb,i_acswupbc,i_acswupt,i_acswuptc, &
@@ -118,6 +119,11 @@
                                            acswupb,acswupbc,acswupt,acswuptc,  &
                                            aclwdnb,aclwdnbc,aclwdnt,aclwdntc,  &
                                            aclwupb,aclwupbc,aclwupt,aclwuptc
+ real(kind=RKIND), dimension(:,:), pointer :: rthratenlw_accum, rthratensw_accum
+ real(kind=RKIND), dimension(:,:), pointer :: rthcuten_accum, rqvcuten_accum, &
+                                              rucuten_accum,  rvcuten_accum,  &
+                                              rthblten_accum, rqvblten_accum, &
+                                              rublten_accum,  rvblten_accum
  real(kind=RKIND),dimension(:),pointer  :: nsteps_accum,ndays_accum,tday_accum, &
                                            tyear_accum,tyear_mean
  real(kind=RKIND),dimension(:),pointer  :: sst,sstsk,tmn,xice,xicem
@@ -171,6 +177,17 @@
  call mpas_pool_get_array(diag_physics,'i_aclwupbc'  ,i_aclwupbc  )
  call mpas_pool_get_array(diag_physics,'i_aclwupt'   ,i_aclwupt   )
  call mpas_pool_get_array(diag_physics,'i_aclwuptc'  ,i_aclwuptc  )
+
+ call mpas_pool_get_array(diag_physics,'rthratenlw_accum', rthratenlw_accum)
+ call mpas_pool_get_array(diag_physics,'rthratensw_accum', rthratensw_accum)
+ call mpas_pool_get_array(diag_physics,'rthcuten_accum'  , rthcuten_accum)
+ call mpas_pool_get_array(diag_physics,'rqvcuten_accum'  , rqvcuten_accum)
+ call mpas_pool_get_array(diag_physics,'rucuten_accum'   , rucuten_accum)
+ call mpas_pool_get_array(diag_physics,'rvcuten_accum'   , rvcuten_accum)
+ call mpas_pool_get_array(diag_physics,'rthblten_accum'  , rthblten_accum)
+ call mpas_pool_get_array(diag_physics,'rqvblten_accum'  , rqvblten_accum)
+ call mpas_pool_get_array(diag_physics,'rublten_accum'   , rublten_accum)
+ call mpas_pool_get_array(diag_physics,'rvblten_accum'   , rvblten_accum)
 
  call mpas_pool_get_array(diag_physics,'acswdnb'     ,acswdnb     )
  call mpas_pool_get_array(diag_physics,'acswdnbc'    ,acswdnbc    )
@@ -281,6 +298,23 @@
        aclwuptc(iCell) = 0._RKIND
     enddo
  endif
+
+!Initialize accumulated physics tendencies.
+ if (.not. config_do_restart) then
+    rthratenlw_accum = 0._RKIND
+    rthratensw_accum = 0._RKIND
+
+    rthcuten_accum = 0._RKIND
+    rqvcuten_accum = 0._RKIND
+    rucuten_accum  = 0._RKIND
+    rvcuten_accum  = 0._RKIND
+
+    rthblten_accum = 0._RKIND
+    rqvblten_accum = 0._RKIND
+    rublten_accum  = 0._RKIND
+    rvblten_accum  = 0._RKIND
+
+ end if
 
 !initialization of xicem:
  if(.not.config_do_restart) then

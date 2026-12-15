@@ -115,6 +115,7 @@
  real(kind=RKIND),dimension(:,:),pointer:: rthratenlw,rthratensw                                    
  
  real(kind=RKIND),dimension(:,:),pointer:: rcnvcfcuten,rbuoyxcuten
+ real(kind=RKIND),pointer:: config_dt
  real(kind=RKIND),dimension(:,:),pointer:: tend_u_phys !nick
  real(kind=RKIND),dimension(:,:),pointer  :: tend_theta,tend_theta_euler,tend_u
  real(kind=RKIND),dimension(:,:,:),pointer:: tend_scalars
@@ -124,6 +125,20 @@
  real(kind=RKIND),dimension(:,:),pointer:: rublten_Edge,rucuten_Edge
 
  real(kind=RKIND),dimension(:,:),allocatable:: theta,tend_th
+
+ logical, pointer :: config_accum_tendencies
+ real(kind=RKIND),dimension(:,:),pointer:: rthratenlw_accum,rthratensw_accum
+ real(kind=RKIND),dimension(:,:),pointer:: rthcuten_accum,rqvcuten_accum, &
+                                           rucuten_accum,rvcuten_accum, &
+                                           rthblten_accum,rqvblten_accum, &
+                                           rublten_accum,rvblten_accum
+
+!Lyra
+ integer, parameter :: rad_check_cell_id = 1
+ integer, parameter :: rad_check_levels(3) = (/1, 25, 55/)
+ integer :: rad_check_cell, rad_check_level
+ integer, pointer :: rad_cell_ids(:)
+!Lyra
 
 
 !=================================================================================================================
@@ -241,6 +256,128 @@
                            tend_theta_euler, &
                            exchange_halo_group, &
                            index_cnvcf,index_buoyx,rbuoyxcuten,rcnvcfcuten)
+
+! Integrate raw physics tendencies once per full model time step.
+ if (rk_step == 1 .and. dynamics_substep == 1) then
+   call mpas_pool_get_config(configs, 'config_accum_tendencies', &
+                              config_accum_tendencies)
+
+   if (config_accum_tendencies) then
+        call mpas_pool_get_config(configs, 'config_dt', config_dt)
+
+        if (config_radt_lw_scheme /= 'off') then
+            call mpas_pool_get_array(diag_physics, 'rthratenlw_accum', &
+                                     rthratenlw_accum)
+            rthratenlw_accum(1:nVertLevels, 1:nCellsSolve) = &
+                rthratenlw_accum(1:nVertLevels, 1:nCellsSolve) &
+                + rthratenlw(1:nVertLevels, 1:nCellsSolve) * config_dt
+        end if
+
+        if (config_radt_sw_scheme /= 'off') then
+            call mpas_pool_get_array(diag_physics, 'rthratensw_accum', &
+                                     rthratensw_accum)
+            rthratensw_accum(1:nVertLevels, 1:nCellsSolve) = &
+                rthratensw_accum(1:nVertLevels, 1:nCellsSolve) &
+                + rthratensw(1:nVertLevels, 1:nCellsSolve) * config_dt
+        end if
+
+        if (config_radt_sw_scheme /= 'off' .and. &
+            config_radt_lw_scheme /= 'off') then
+            call mpas_pool_get_array(mesh, 'indexToCellID', rad_cell_ids)
+
+            do rad_check_cell = 1, nCellsSolve
+                if (rad_cell_ids(rad_check_cell) /= rad_check_cell_id) cycle
+
+                do rad_check_level = 1, size(rad_check_levels)
+                    k = rad_check_levels(rad_check_level)
+                    if (k < 1 .or. k > nVertLevels) cycle
+
+                    write(*, '(A,1X,I0,1X,I0,3(1X,ES24.16E3))') &
+                        'RAD_ACC_CHECK', rad_check_cell_id, k, config_dt, &
+                        rthratensw(k, rad_check_cell), &
+                        rthratenlw(k, rad_check_cell)
+                end do
+
+                exit
+            end do
+        end if
+
+         if (config_convection_scheme /= 'off') then
+
+            call mpas_pool_get_array(diag_physics, &
+                  'rthcuten_accum', rthcuten_accum)
+
+            call mpas_pool_get_array(diag_physics, &
+                  'rqvcuten_accum', rqvcuten_accum)
+
+            rthcuten_accum(1:nVertLevels,1:nCellsSolve) = &
+               rthcuten_accum(1:nVertLevels,1:nCellsSolve) &
+               + rthcuten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+            rqvcuten_accum(1:nVertLevels,1:nCellsSolve) = &
+               rqvcuten_accum(1:nVertLevels,1:nCellsSolve) &
+               + rqvcuten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+            select case (trim(config_convection_scheme))
+
+            case ('cu_gf_monan','cu_ntiedtke','cu_tiedtke')
+
+               if (size(rucuten) > 0 .and. &
+                     size(rvcuten) > 0) then
+
+                     call mpas_pool_get_array(diag_physics, &
+                        'rucuten_accum', rucuten_accum)
+
+                     call mpas_pool_get_array(diag_physics, &
+                        'rvcuten_accum', rvcuten_accum)
+
+                     rucuten_accum(1:nVertLevels,1:nCellsSolve) = &
+                        rucuten_accum(1:nVertLevels,1:nCellsSolve) &
+                        + rucuten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+                     rvcuten_accum(1:nVertLevels,1:nCellsSolve) = &
+                        rvcuten_accum(1:nVertLevels,1:nCellsSolve) &
+                        + rvcuten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+               end if
+
+            end select
+
+         end if
+
+         if (config_pbl_scheme /= 'off') then
+
+            call mpas_pool_get_array(diag_physics, &
+                  'rthblten_accum', rthblten_accum)
+
+            call mpas_pool_get_array(diag_physics, &
+                  'rqvblten_accum', rqvblten_accum)
+
+            call mpas_pool_get_array(diag_physics, &
+                  'rublten_accum', rublten_accum)
+
+            call mpas_pool_get_array(diag_physics, &
+                  'rvblten_accum', rvblten_accum)
+
+            rthblten_accum(1:nVertLevels,1:nCellsSolve) = &
+               rthblten_accum(1:nVertLevels,1:nCellsSolve) &
+               + rthblten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+            rqvblten_accum(1:nVertLevels,1:nCellsSolve) = &
+               rqvblten_accum(1:nVertLevels,1:nCellsSolve) &
+               + rqvblten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+            rublten_accum(1:nVertLevels,1:nCellsSolve) = &
+               rublten_accum(1:nVertLevels,1:nCellsSolve) &
+               + rublten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+            rvblten_accum(1:nVertLevels,1:nCellsSolve) = &
+               rvblten_accum(1:nVertLevels,1:nCellsSolve) &
+               + rvblten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+         end if
+   end if
+ end if
 
  !
  ! Clean up any pointers that were allocated with zero size before the call to

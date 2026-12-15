@@ -39,6 +39,7 @@ module mpas_isobaric_diagnostics
                need_spechum_isobaric, need_omega_isobaric, &
                need_rqvblten_isobaric, need_rthblten_isobaric, need_rqvcuten_isobaric, &
                need_rthcuten_isobaric, need_rthratenlw_isobaric, need_rthratensw_isobaric, &
+               need_rthratensw_accum_isobaric, need_rthratenlw_accum_isobaric, &
                need_rucuten_isobaric, need_rvcuten_isobaric, need_rvblten_isobaric, &
                need_rublten_isobaric, need_kzq_isobaric, need_kzh_isobaric, &
                need_kzm_isobaric, need_ni_isobaric, need_nr_isobaric, &
@@ -167,6 +168,8 @@ module mpas_isobaric_diagnostics
         need_rthcuten_isobaric = .false.
         need_rthratenlw_isobaric = .false.
         need_rthratensw_isobaric = .false.
+        need_rthratensw_accum_isobaric = .false.
+        need_rthratenlw_accum_isobaric = .false.
         need_rucuten_isobaric = .false.
         need_rvcuten_isobaric = .false.
         need_rvblten_isobaric = .false.
@@ -233,6 +236,10 @@ module mpas_isobaric_diagnostics
         need_any_diags = need_any_diags .or. need_rthratenlw_isobaric
         need_rthratensw_isobaric = MPAS_field_will_be_written('rthratensw_isobaric')
         need_any_diags = need_any_diags .or. need_rthratensw_isobaric
+        need_rthratensw_accum_isobaric = MPAS_field_will_be_written('rthratensw_accum_isobaric')
+        need_any_diags = need_any_diags .or. need_rthratensw_accum_isobaric
+        need_rthratenlw_accum_isobaric = MPAS_field_will_be_written('rthratenlw_accum_isobaric')
+        need_any_diags = need_any_diags .or. need_rthratenlw_accum_isobaric
         need_rucuten_isobaric = MPAS_field_will_be_written('rucuten_isobaric')
         need_any_diags = need_any_diags .or. need_rucuten_isobaric
         need_rvcuten_isobaric = MPAS_field_will_be_written('rvcuten_isobaric')
@@ -309,6 +316,7 @@ module mpas_isobaric_diagnostics
         real (kind=RKIND), dimension(:,:), pointer :: relhum, theta_m, vorticity
         real (kind=RKIND), dimension(:,:), pointer :: umeridional, uzonal, vvel
         real (kind=RKIND), dimension(:,:), pointer :: rqvblten, rqvcuten, rthratenlw, rthratensw, rthcuten,rthblten
+        real (kind=RKIND), dimension(:,:), pointer :: rthratensw_accum, rthratenlw_accum
         real (kind=RKIND), dimension(:,:), pointer :: rucuten, rublten
         real (kind=RKIND), dimension(:,:), pointer :: rvcuten, rvblten
         real (kind=RKIND), dimension(:,:), pointer :: cldfrac
@@ -340,6 +348,8 @@ module mpas_isobaric_diagnostics
         real (kind=RKIND), dimension(:,:), pointer :: rthcuten_isobaric
         real (kind=RKIND), dimension(:,:), pointer :: rthratenlw_isobaric
         real (kind=RKIND), dimension(:,:), pointer :: rthratensw_isobaric
+        real (kind=RKIND), dimension(:,:), pointer :: rthratensw_accum_isobaric
+        real (kind=RKIND), dimension(:,:), pointer :: rthratenlw_accum_isobaric
         real (kind=RKIND), dimension(:,:), pointer :: rucuten_isobaric
         real (kind=RKIND), dimension(:,:), pointer :: rvcuten_isobaric
         real (kind=RKIND), dimension(:,:), pointer :: rvblten_isobaric
@@ -426,6 +436,8 @@ module mpas_isobaric_diagnostics
         call mpas_pool_get_array(diag_physics, 'kzm', kzm)
         call mpas_pool_get_array(diag_physics,'cldfrac',cldfrac)
 
+        call mpas_pool_get_array(diag_physics, 'rthratensw_accum', rthratensw_accum)
+        call mpas_pool_get_array(diag_physics, 'rthratenlw_accum', rthratenlw_accum)
 
         call mpas_pool_get_field(diag, 'pressure_p', pressure_p_field)
         call mpas_dmpar_exch_halo_field(pressure_p_field)
@@ -465,6 +477,8 @@ module mpas_isobaric_diagnostics
         call mpas_pool_get_array(diag, 'rthcuten_isobaric', rthcuten_isobaric)
         call mpas_pool_get_array(diag, 'rthratenlw_isobaric', rthratenlw_isobaric)
         call mpas_pool_get_array(diag, 'rthratensw_isobaric', rthratensw_isobaric)
+        call mpas_pool_get_array(diag, 'rthratensw_accum_isobaric', rthratensw_accum_isobaric)
+        call mpas_pool_get_array(diag, 'rthratenlw_accum_isobaric', rthratenlw_accum_isobaric)
         call mpas_pool_get_array(diag, 'rucuten_isobaric', rucuten_isobaric)
         call mpas_pool_get_array(diag, 'rvcuten_isobaric', rvcuten_isobaric)
         call mpas_pool_get_array(diag, 'rvblten_isobaric', rvblten_isobaric)
@@ -938,7 +952,42 @@ module mpas_isobaric_diagnostics
             ! call mpas_log_write('--- end interpolate rthratenlw:')
         end if
 
+        if (NEED_RTHRATENSW_ACCUM_ISOBARIC) then
+            !... rthratensw_accum:
 
+            call VerticalInterpolation_Single ( nCells, &
+                                                nVertLevels, &
+                                                nVertLevels, &
+                                                nIsoLevelsT, &
+                                                nIsoLevelsT, &
+                                                rthratensw_accum(1:nVertLevels,1:nCells), &
+                                                field_interp(1:nIsoLevelsT,1:nCells), &
+                                                pressure(1:nVertLevels,1:nCells)*100.0_RKIND, &
+                                                t_iso_levels(1:nIsoLevelsT) )
+
+            rthratensw_accum_isobaric(1:nIsoLevelsT,1:nCells) = &
+                field_interp(1:nIsoLevelsT,1:nCells)
+
+        end if
+
+
+        if (NEED_RTHRATENLW_ACCUM_ISOBARIC) then
+            !... rthratenlw_accum:
+
+            call VerticalInterpolation_Single ( nCells, &
+                                                nVertLevels, &
+                                                nVertLevels, &
+                                                nIsoLevelsT, &
+                                                nIsoLevelsT, &
+                                                rthratenlw_accum(1:nVertLevels,1:nCells), &
+                                                field_interp(1:nIsoLevelsT,1:nCells), &
+                                                pressure(1:nVertLevels,1:nCells)*100.0_RKIND, &
+                                                t_iso_levels(1:nIsoLevelsT) )
+
+            rthratenlw_accum_isobaric(1:nIsoLevelsT,1:nCells) = &
+                field_interp(1:nIsoLevelsT,1:nCells)
+
+        end if
 
          if (NEED_RUCUTEN_ISOBARIC) then
             !... rucuten:
