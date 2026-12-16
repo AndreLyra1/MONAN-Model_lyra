@@ -813,6 +813,8 @@
                <var name="rqvblten_accum"/>
                <var name="rublten_accum"/>
                <var name="rvblten_accum"/>
+               <var name="rubldiff_accum"/>
+               <var name="rvbldiff_accum"/>
                <var name="rcnvcfcuten" packages="cu_gf_monan_in"/>
                <var name="rbuoyxcuten" packages="cu_gf_monan_in"/>
                <var name="umcl" packages="cu_gf_monan_in"/>
@@ -3095,6 +3097,14 @@
                <var name="rvblten_accum" type="real"
                     dimensions="nVertLevels nCells Time" units="m s^{-1}"
                     description="accumulated meridional wind contribution from PBL including active orographic gravity wave drag"/>
+
+               <var name="rubldiff_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="m s^{-1}"
+                    description="accumulated zonal wind contribution from orographic gravity wave drag since forecast start"/>
+
+               <var name="rvbldiff_accum" type="real"
+                    dimensions="nVertLevels nCells Time" units="m s^{-1}"
+                    description="accumulated meridional wind contribution from orographic gravity wave drag since forecast start"/>
 
                 <var name="olrtoa" type="real" dimensions="nCells Time" units="W m^{-2}"
                      description="all-sky top-of-atmosphere outgoing longwave radiation flux"/>

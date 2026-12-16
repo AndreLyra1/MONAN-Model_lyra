@@ -95,6 +95,7 @@
 !local variables:
  character(len=StrKIND), pointer :: config_pbl_scheme, config_convection_scheme, &
                                     config_radt_lw_scheme, config_radt_sw_scheme
+ character(len=StrKIND), pointer :: config_gwdo_scheme
 
  integer:: i,iCell,k,n
  integer,pointer:: index_qv, index_qc, index_qr, index_qi, index_qs, index_qg
@@ -132,6 +133,8 @@
                                            rucuten_accum,rvcuten_accum, &
                                            rthblten_accum,rqvblten_accum, &
                                            rublten_accum,rvblten_accum
+ real(kind=RKIND),dimension(:,:),pointer:: rubldiff,rvbldiff
+ real(kind=RKIND),dimension(:,:),pointer:: rubldiff_accum,rvbldiff_accum
 
 !Lyra
  integer, parameter :: rad_check_cell_id = 1
@@ -374,6 +377,23 @@
             rvblten_accum(1:nVertLevels,1:nCellsSolve) = &
                rvblten_accum(1:nVertLevels,1:nCellsSolve) &
                + rvblten(1:nVertLevels,1:nCellsSolve) * config_dt
+
+            ! Accumulate the GWDO contribution separately, on the same time grid.
+            call mpas_pool_get_config(configs, 'config_gwdo_scheme', config_gwdo_scheme)
+            if (config_gwdo_scheme == 'bl_ysu_gwdo') then
+               call mpas_pool_get_array(diag_physics, 'rubldiff', rubldiff)
+               call mpas_pool_get_array(diag_physics, 'rvbldiff', rvbldiff)
+               call mpas_pool_get_array(diag_physics, 'rubldiff_accum', rubldiff_accum)
+               call mpas_pool_get_array(diag_physics, 'rvbldiff_accum', rvbldiff_accum)
+
+               rubldiff_accum(1:nVertLevels,1:nCellsSolve) = &
+                  rubldiff_accum(1:nVertLevels,1:nCellsSolve) &
+                  + rubldiff(1:nVertLevels,1:nCellsSolve) * config_dt
+
+               rvbldiff_accum(1:nVertLevels,1:nCellsSolve) = &
+                  rvbldiff_accum(1:nVertLevels,1:nCellsSolve) &
+                  + rvbldiff(1:nVertLevels,1:nCellsSolve) * config_dt
+            end if
 
          end if
    end if

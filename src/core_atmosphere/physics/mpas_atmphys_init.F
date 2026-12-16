@@ -124,6 +124,7 @@
                                               rucuten_accum,  rvcuten_accum,  &
                                               rthblten_accum, rqvblten_accum, &
                                               rublten_accum,  rvblten_accum
+ real(kind=RKIND), dimension(:,:), pointer :: rubldiff_accum, rvbldiff_accum
  real(kind=RKIND),dimension(:),pointer  :: nsteps_accum,ndays_accum,tday_accum, &
                                            tyear_accum,tyear_mean
  real(kind=RKIND),dimension(:),pointer  :: sst,sstsk,tmn,xice,xicem
@@ -188,6 +189,8 @@
  call mpas_pool_get_array(diag_physics,'rqvblten_accum'  , rqvblten_accum)
  call mpas_pool_get_array(diag_physics,'rublten_accum'   , rublten_accum)
  call mpas_pool_get_array(diag_physics,'rvblten_accum'   , rvblten_accum)
+ call mpas_pool_get_array(diag_physics,'rubldiff_accum'  , rubldiff_accum)
+ call mpas_pool_get_array(diag_physics,'rvbldiff_accum'  , rvbldiff_accum)
 
  call mpas_pool_get_array(diag_physics,'acswdnb'     ,acswdnb     )
  call mpas_pool_get_array(diag_physics,'acswdnbc'    ,acswdnbc    )
@@ -313,6 +316,8 @@
     rqvblten_accum = 0._RKIND
     rublten_accum  = 0._RKIND
     rvblten_accum  = 0._RKIND
+    rubldiff_accum = 0._RKIND
+    rvbldiff_accum = 0._RKIND
 
  end if
 
